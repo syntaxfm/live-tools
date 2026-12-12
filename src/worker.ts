@@ -20,6 +20,15 @@ export default Sentry.withSentry(
 			// Route WebSocket upgrades straight to the Durable Objects; everything else is
 			// the SvelteKit app. The DOs own all live room state + fan-out.
 			const url = new URL(request.url);
+			// Validate before either router decodes the path. Keep encoded separators intact.
+			if (url.pathname.includes('%')) {
+				try {
+					decodeURI(url.pathname);
+				} catch (error) {
+					if (error instanceof URIError) return new Response('Malformed URI', { status: 400 });
+					throw error;
+				}
+			}
 			if (url.pathname === '/_ws/directory') {
 				return env.SHOW_DIRECTORY.get(env.SHOW_DIRECTORY.idFromName('live')).fetch(request);
 			}
